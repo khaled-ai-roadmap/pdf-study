@@ -465,6 +465,11 @@ async function generate(withPlan){
     try{S.sections[k]=await explainChunk(c,level)}
     catch(e){S.sections[k]={title:`صفحات ${c.from}–${c.to}`,pages:[c.from,c.to],body:"",points:[],terms:[],text:c.text,failed:true}}
   }),3,d=>stepState(0,"doing",`شرح الملف جزء جزء (${d}/${chunks.length})`));
+  for(let round=0;round<2;round++){
+    const bad=S.sections.map((s,k)=>s.failed?k:-1).filter(k=>k>=0);if(!bad.length)break;
+    stepState(0,"doing",`إعادة محاولة الأجزاء اللي فشلت (${bad.length} جزء)…`);await sleep(8000);
+    await pool(bad.map(k=>async()=>{try{S.sections[k]=await explainChunk(chunks[k],level)}catch(e){}}),1,d=>stepState(0,"doing",`إعادة محاولة الأجزاء اللي فشلت (${d}/${bad.length})`));
+  }
   const failed=S.sections.filter(s=>s.failed).length;
   stepState(0,"done",`شرح الملف جزء جزء (${chunks.length-failed}/${chunks.length})`);
   stepState(1,"doing");
